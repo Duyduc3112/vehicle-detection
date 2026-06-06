@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚗 Vehicle Detection - Web App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .nav-btn:hover, .nav-btn.active {
+            background: #667eea;
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        
+        .content-section {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease;
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-area.drag-over {
+            border-color: #764ba2;
+            background: #ede9ff;
+            transform: scale(1.02);
+        }
+        
+        .upload-area h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+        
+        .upload-area p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area .icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f2ff;
+            border-radius: 10px;
+            color: #667eea;
+            font-weight: 500;
+        }
+        
+        .upload-btn {
+            margin-top: 20px;
+            padding: 12px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .upload-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .upload-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result-container {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .result-container.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .result-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .message {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .video-download {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            border-radius: 10px;
+        }
+        
+        .download-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .webcam-preview {
+            border-radius: 15px;
+            max-width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .control-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-start {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-start:hover {
+            background: #218838;
+        }
+        
+        .btn-stop {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-stop:hover {
+            background: #c82333;
+        }
+        
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .nav-btn {
+                width: 100%;
+            }
+            
+            header h1 {
+                font-size: 1.8em;
+            }
+            
+            .content-section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 Vehicle Detection System</h1>
+            <p>Real-time vehicle detection using YOLOv8</p>
+        </header>
+        
+        <div class="nav-tabs">
+            <button class="nav-btn active" onclick="switchTab('upload')">📤 Upload</button>
+            <button class="nav-btn" onclick="switchTab('webcam')">📹 Webcam</button>
+            <button class="nav-btn" onclick="switchTab('help')">❓ Help</button>
+        </div>
+        
+        <!-- UPLOAD SECTION -->
+        <div id="upload" class="content-section active">
+            <h2 style="margin-bottom: 20px; color: #667eea;">📤 Upload Image or Video</h2>
+            
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div class="icon">📁</div>
+                <h3>Click to upload or drag & drop</h3>
+                <p>Supported formats: JPG, PNG, GIF, MP4, AVI, MOV (Max 100MB)</p>
+            </div>
+            
+            <input type="file" id="fileInput" accept="image/*,video/*" onchange="handleFileSelect(event)">
+            
+            <div id="fileInfo" class="file-info" style="display: none;"></div>
+            
+            <button class="upload-btn" id="uploadBtn" onclick="uploadFile()" style="display: none;">
+                🚀 Upload & Process
+            </button>
+            
+            <div id="resultContainer" class="result-container">
+                <div id="messageDiv"></div>
+                <div id="resultDiv"></div>
+            </div>
+        </div>
+        
+        <!-- WEBCAM SECTION -->
+        <div id="webcam" class="content-section">
+            <h2 style="margin-bottom: 20px; color: #667eea;">📹 Real-time Webcam Detection</h2>
+            
+            <div style="text-align: center;">
+                <img id="webcamStream" src="/api/webcam-stream" alt="Webcam Stream" class="webcam-preview" style="display: none;">
+                <div id="webcamStatus" style="color: #666; margin-top: 10px;">Click start to begin</div>
+            </div>
+            
+            <div class="control-buttons">
+                <button class="control-btn btn-start" onclick="startWebcam()">▶ Start Webcam</button>
+                <button class="control-btn btn-stop" onclick="stopWebcam()">⏹ Stop</button>
+            </div>
+        </div>
+        
+        <!-- HELP SECTION -->
+        <div id="help" class="content-section">
+            <h2 style="color: #667eea; margin-bottom: 20px;">❓ How to Use</h2>
+            
+            <div style="line-height: 1.8; color: #333;">
+                <h3 style="color: #667eea; margin-top: 20px;">📤 Upload Files</h3>
+                <ul style="margin-left: 20px;">
+                    <li>Click the upload area or drag & drop files</li>
+                    <li>Select an image (JPG, PNG, GIF) or video (MP4, AVI, MOV)</li>
+                    <li>Click "Upload & Process" to run detection</li>
+                    <li>View results immediately</li>
+                    <li>For videos, download the processed file</li>
+                </ul>
+                
+                <h3 style="color: #667eea; margin-top: 20px;">📹 Webcam Detection</h3>
+                <ul style="margin-left: 20px;">
+                    <li>Click "Start Webcam" to begin streaming</li>
+                    <li>Detection runs in real-time</li>
+                    <li>Bounding boxes show detected vehicles</li>
+                    <li>Click "Stop" to end streaming</li>
+                </ul>
+                
+                <h3 style="color: #667eea; margin-top: 20px;">⚙️ Model</h3>
+                <p>Using <strong>YOLOv8 Custom Trained Model</strong> for vehicle detection</p>
+                <p>Confidence threshold: 50%</p>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>🚗 Vehicle Detection © 2024 | Powered by YOLOv8</p>
+    </footer>
+    
+    <script>
+        let selectedFile = null;
+        let webcamActive = false;
+        
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected section and highlight button
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Drag and drop
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInput').files = files;
+                handleFileSelect({target: {files: files}});
+            }
+        });
+        
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            selectedFile = file;
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            
+            document.getElementById('fileInfo').innerHTML = 
+                `✓ Selected: <strong>${file.name}</strong> (${fileSize} MB)`;
+            document.getElementById('fileInfo').style.display = 'block';
+            document.getElementById('uploadBtn').style.display = 'block';
+        }
+        
+        function uploadFile() {
+            if (!selectedFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            const uploadBtn = document.getElementById('uploadBtn');
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<div class="spinner"></div> Processing...';
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                const messageDiv = document.getElementById('messageDiv');
+                const resultDiv = document.getElementById('resultDiv');
+                const resultContainer = document.getElementById('resultContainer');
+                
+                if (data.success) {
+                    messageDiv.innerHTML = `<div class="message success">✓ ${data.message}</div>`;
+                    
+                    if (data.type === 'image') {
+                        resultDiv.innerHTML = `<img src="${data.image}" alt="Detected Image">`;
+                    } else if (data.type === 'video') {
+                        resultDiv.innerHTML = `
+                            <div class="video-download">
+                                <strong>📹 Video processed successfully!</strong><br>
+                                <a href="/download/${data.output_file}" class="download-btn" download>
+                                    ⬇ Download Processed Video
+                                </a>
+                            </div>
+                        `;
+                    }
+                    
+                    resultContainer.classList.add('show');
+                } else {
+                    messageDiv.innerHTML = `<div class="message error">✗ Error: ${data.error}</div>`;
+                    resultDiv.innerHTML = '';
+                    resultContainer.classList.add('show');
+                }
+                
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '🚀 Upload & Process';
+            })
+            .catch(error => {
+                document.getElementById('messageDiv').innerHTML = 
+                    `<div class="message error">✗ Error: ${error.message}</div>`;
+                document.getElementById('resultContainer').classList.add('show');
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '🚀 Upload & Process';
+            });
+        }
+        
+        function startWebcam() {
+            const webcamStream = document.getElementById('webcamStream');
+            const webcamStatus = document.getElementById('webcamStatus');
+            
+            webcamStream.style.display = 'block';
+            webcamStatus.innerHTML = '🟢 Streaming... (Real-time detection active)';
+            webcamActive = true;
+        }
+        
+        function stopWebcam() {
+            const webcamStream = document.getElementById('webcamStream');
+            const webcamStatus = document.getElementById('webcamStatus');
+            
+            webcamStream.style.display = 'none';
+            webcamStatus.innerHTML = 'Stopped. Click Start to resume.';
+            webcamActive = false;
+        }
+    </script>
+</body>
+</html>
